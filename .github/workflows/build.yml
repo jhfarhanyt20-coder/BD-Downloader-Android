@@ -81,11 +81,11 @@ jobs:
       - name: Name the APK and write latest.json
         run: |
           mkdir -p out
-          apk="out/VibeDownloader-${APP_VERSION}.apk"
+          apk="out/BD-Downloader-${APP_VERSION}.apk"
           cp app/build/outputs/apk/release/app-release.apk "$apk"
           sha=$(sha256sum "$apk" | cut -d' ' -f1)
           size=$(stat -c %s "$apk")
-          printf '{\n  "version": "%s",\n  "url": "https://github.com/%s/releases/download/v%s/VibeDownloader-%s.apk",\n  "size": %s,\n  "sha256": "%s",\n  "min_version": "%s"\n}\n' \
+          printf '{\n  "version": "%s",\n  "url": "https://github.com/%s/releases/download/v%s/BD-Downloader-%s.apk",\n  "size": %s,\n  "sha256": "%s",\n  "min_version": "%s"\n}\n' \
             "$APP_VERSION" "$GITHUB_REPOSITORY" "$APP_VERSION" "$APP_VERSION" "$size" "$sha" "$MIN_VERSION" > out/latest.json
           cat out/latest.json
           rm -f "$SIGNING_STORE_FILE"
@@ -95,9 +95,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          notes="Download **VibeDownloader-${APP_VERSION}.apk** on your Android phone and open it to install. Installed apps update themselves."
+          notes="Download **BD-Downloader-${APP_VERSION}.apk** on your Android phone and open it to install. Installed apps update themselves."
           if [ -f "release-notes/v${APP_VERSION}.md" ]; then notes="$(cat "release-notes/v${APP_VERSION}.md")"; fi
-          gh release create "$GITHUB_REF_NAME" "out/VibeDownloader-${APP_VERSION}.apk" out/latest.json \
+          gh release create "$GITHUB_REF_NAME" "out/BD-Downloader-${APP_VERSION}.apk" out/latest.json \
             --title "VibeDownloader for Android ${APP_VERSION}" --verify-tag --latest --repo "$GITHUB_REPOSITORY" \
             --notes "$notes"
 
@@ -107,7 +107,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           names=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
-          for n in "VibeDownloader-${APP_VERSION}.apk" latest.json; do
+          for n in "BD-Downloader-${APP_VERSION}.apk" latest.json; do
             echo "$names" | grep -qx "$n" || { echo "::error::release is missing $n"; exit 1; }
           done
           echo "All assets present"

@@ -77,7 +77,7 @@ object AppUpdater {
             if (release.size <= 0 || release.size > MAX_APK) throw IOException("Unexpected update size")
             val dir = File(context.cacheDir, "update").apply { mkdirs() }
             dir.listFiles()?.forEach { it.delete() }
-            val apk = File(dir, "VibeDownloader-${release.version}.apk")
+            val apk = File(dir, "BD-Downloader-${release.version}.apk")
             _state.value = State.Downloading(release, 0f)
             SafeFetch.open(release.url, SafeFetch.githubAllow(REPO)).use { resp ->
                 val body = resp.body ?: throw IOException("Empty answer")
@@ -182,7 +182,7 @@ object AppUpdater {
             if (release.size <= 0 || release.size > MAX_APK) throw IOException("Unexpected update size")
             val dir = File(context.cacheDir, "update").apply { mkdirs() }
             dir.listFiles()?.forEach { it.delete() }
-            val apk = File(dir, "VibeDownloader-${release.version}.apk")
+            val apk = File(dir, "BD-Downloader-${release.version}.apk")
             _state.value = State.Downloading(release, 0f)
             SafeFetch.open(release.url, SafeFetch.githubAllow(REPO)).use { resp ->
                 val body = resp.body ?: throw IOException("Empty answer")
@@ -303,7 +303,7 @@ object AppUpdater {
         if (s is State.NeedsPermission && canInstall(context)) install(context, s.release, s.apk)
         else if (s is State.Installing) {
             // still the old version: the user backed out of the installer, so offer "Install now" again
-            val apk = File(File(context.cacheDir, "update"), "VibeDownloader-${s.release.version}.apk")
+            val apk = File(File(context.cacheDir, "update"), "BD-Downloader-${s.release.version}.apk")
             _state.value = if (apk.exists()) State.Ready(s.release, apk) else State.Available(s.release)
         }
     }
