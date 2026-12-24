@@ -21,13 +21,13 @@ API=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 front; adb shell input keyevent KEYCODE_HOME; sleep 2
 get "https://proof.ovh.net/files/1Mb.dat"
 get "https://proof.ovh.net/files/10Mb.dat"
-get "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
+shot third-start; get "https://github.com/jhfarhanyt20-coder/BD-Downloader-Android/releases/latest/download/latest.json"
 sleep 12
 adb shell ls -la $DIR
 front; python3 tools/ui_tap.py "Downloads"; sleep 2; shot before
 want yes 1Mb.dat "1Mb.dat is in the list"
 want yes 10Mb.dat "10Mb.dat is in the list"
-want yes dummy "dummy.pdf is in the list"
+want yes latest.json "latest.json is in the list"
 
 echo "== deleted while the list is open"
 adb shell rm $DIR/1Mb.dat
@@ -39,8 +39,8 @@ shot after-one
 
 echo "== deleted while the app is in the background"
 adb shell input keyevent KEYCODE_HOME; sleep 1
-adb shell rm $DIR/dummy.pdf; sleep 3; front
-want no dummy "the second deleted file left the list"
+adb shell rm $DIR/latest.json; sleep 3; front
+want no latest.json "the second deleted file left the list"
 want yes 10Mb.dat "the kept file is still there"
 shot after-two
 

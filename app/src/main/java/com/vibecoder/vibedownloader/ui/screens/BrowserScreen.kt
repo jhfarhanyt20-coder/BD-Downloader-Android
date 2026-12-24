@@ -403,7 +403,7 @@ fun BrowserScreen(state: BrowserState, onDownloadPage: (String) -> Unit) {
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (state.pageUrl == null) {
-                BrowserHome { state.open(it) }
+                BrowserHome { keyboard?.hide(); focus.clearFocus(); state.open(it) }
             } else {
                 key(state.generation) {
                     AndroidView(
@@ -536,8 +536,10 @@ private fun BookmarkSection(onOpen: (String) -> Unit) {
     if (Bookmarks.items.isNotEmpty()) {
         Text("Press and hold a bookmark to edit or remove it.", style = MaterialTheme.typography.bodySmall, color = Vd.Faint)
     }
-    if (adding) BookmarkDialog(null) { adding = false }
-    editing?.let { mark -> BookmarkDialog(mark) { editing = null } }
+    // closing the window must not leave the cursor in the address bar
+    val focus = LocalFocusManager.current
+    if (adding) BookmarkDialog(null) { adding = false; focus.clearFocus() }
+    editing?.let { mark -> BookmarkDialog(mark) { editing = null; focus.clearFocus() } }
 }
 
 @Composable
