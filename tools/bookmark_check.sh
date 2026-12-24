@@ -25,7 +25,7 @@ want yes "Remove bookmark" "one tap opened the site and the star is filled"
 shot page
 adb shell dumpsys input_method | grep -q "mInputShown=true" && { echo "FAIL the keyboard stayed open over the page"; bad=1; } || echo "PASS no keyboard over the page"
 tap "https://example.com" 2; shot address; tap "Clear address" 1; adb shell input text "https://www.iana.org/"; adb shell input keyevent 66; sleep 8
-want yes "Bookmark this page" "another site has an empty star"
+shot other-site; want yes "Bookmark this page" "another site has an empty star"
 tap "Bookmark this page"; want yes "Remove bookmark" "the star adds the open page"
 restart
 want yes "example.com" "bookmarks are kept after a restart"

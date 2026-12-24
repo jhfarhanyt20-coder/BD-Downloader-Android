@@ -355,7 +355,7 @@ fun BrowserScreen(state: BrowserState, onDownloadPage: (String) -> Unit) {
                 Spacer(Modifier.width(8.dp))
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if (state.address.isEmpty()) Text("Search or type a web address", style = MaterialTheme.typography.bodyMedium, color = Vd.Faint, maxLines = 1)
-                    // a tap or typing means editing, also when the field already had the cursor
+                    // only a tap or typing means editing: the system can put the cursor here by itself
                     val touches = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                     androidx.compose.runtime.LaunchedEffect(touches) {
                         touches.interactions.collect { if (it is androidx.compose.foundation.interaction.PressInteraction.Press) state.editing = true }
@@ -368,10 +368,10 @@ fun BrowserScreen(state: BrowserState, onDownloadPage: (String) -> Unit) {
                         textStyle = MaterialTheme.typography.bodyMedium.copy(color = Vd.Text),
                         cursorBrush = SolidColor(Vd.Accent2),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
-                        keyboardActions = KeyboardActions(onGo = { state.open(state.address); keyboard?.hide(); focus.clearFocus() }),
+                        keyboardActions = KeyboardActions(onGo = { val typed = state.address; keyboard?.hide(); focus.clearFocus(); state.open(typed) }),
                         modifier = Modifier.fillMaxWidth()
                             .semantics { contentDescription = "Address bar" }
-                            .onFocusChanged { f -> state.editing = f.isFocused },
+                            .onFocusChanged { f -> if (!f.isFocused) state.editing = false },
                     )
                 }
                 if (state.editing && state.address.isNotEmpty()) {
