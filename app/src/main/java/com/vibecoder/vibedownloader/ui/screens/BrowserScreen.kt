@@ -355,9 +355,15 @@ fun BrowserScreen(state: BrowserState, onDownloadPage: (String) -> Unit) {
                 Spacer(Modifier.width(8.dp))
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if (state.address.isEmpty()) Text("Search or type a web address", style = MaterialTheme.typography.bodyMedium, color = Vd.Faint, maxLines = 1)
+                    // a tap or typing means editing, also when the field already had the cursor
+                    val touches = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    androidx.compose.runtime.LaunchedEffect(touches) {
+                        touches.interactions.collect { if (it is androidx.compose.foundation.interaction.PressInteraction.Press) state.editing = true }
+                    }
                     BasicTextField(
                         value = state.address,
-                        onValueChange = { state.address = it },
+                        onValueChange = { if (it != state.address) state.editing = true; state.address = it },
+                        interactionSource = touches,
                         singleLine = true,
                         textStyle = MaterialTheme.typography.bodyMedium.copy(color = Vd.Text),
                         cursorBrush = SolidColor(Vd.Accent2),
