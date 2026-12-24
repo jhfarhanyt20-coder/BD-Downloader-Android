@@ -33,7 +33,9 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,17 +59,23 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MovieFilter
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -81,6 +89,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
@@ -97,6 +107,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.vibecoder.vibedownloader.VIDEO_SITES
+import com.vibecoder.vibedownloader.data.Bookmark
+import com.vibecoder.vibedownloader.data.Bookmarks
 import com.vibecoder.vibedownloader.engine.Analysis
 import com.vibecoder.vibedownloader.engine.AppLog
 import com.vibecoder.vibedownloader.engine.FileNames
@@ -325,6 +337,7 @@ fun BrowserScreen(state: BrowserState, onDownloadPage: (String) -> Unit) {
         if (state.canBack) state.back() else state.home()
     }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { state.pause() } }
+    remember { Bookmarks.load(context) }
 
     Column(Modifier.fillMaxSize()) {
         // ---------------- address bar
@@ -357,6 +370,22 @@ fun BrowserScreen(state: BrowserState, onDownloadPage: (String) -> Unit) {
                 }
                 if (state.editing && state.address.isNotEmpty()) {
                     Icon(Icons.Rounded.Close, "Clear address", tint = Vd.Muted, modifier = Modifier.size(18.dp).clip(CircleShape).clickable { state.address = "" })
+                }
+                val page = state.pageUrl
+                if (!state.editing && page != null) {
+                    val saved = Bookmarks.has(page)
+                    Icon(
+                        if (saved) Icons.Rounded.Star else Icons.Rounded.StarBorder, if (saved) "Remove bookmark" else "Bookmark this page",
+                        tint = if (saved) Vd.AccentLight else Vd.Muted,
+                        modifier = Modifier.size(36.dp).clip(CircleShape).clickable {
+                            if (saved) {
+                                Bookmarks.remove(context, page)
+                                Toast.makeText(context, "Bookmark removed", Toast.LENGTH_SHORT).show()
+                            } else if (Bookmarks.add(context, page, state.title)) {
+                                Toast.makeText(context, "Bookmark added", Toast.LENGTH_SHORT).show()
+                            }
+                        }.padding(7.dp),
+                    )
                 }
             }
             NavButton(if (state.progress < 100 && state.pageUrl != null) Icons.Rounded.Close else Icons.Rounded.Refresh, "Reload", state.pageUrl != null) { state.reload() }
@@ -469,6 +498,102 @@ private fun NavButton(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
     }
 }
 
+/** One square on the browser's first page. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SiteTile(name: String, color: Color, modifier: Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, onHold: (() -> Unit)? = null, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier.clip(shape).background(Vd.Card).border(1.dp, Vd.Line, shape)
+            .combinedClickable(onLongClickLabel = if (onHold != null) "Edit or remove" else null, onLongClick = onHold, onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(40.dp).clip(CircleShape).background(color.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+            if (icon != null) Icon(icon, null, tint = color, modifier = Modifier.size(22.dp))
+            else Text(name.take(1).uppercase(), style = MaterialTheme.typography.titleMedium, color = color)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(name, style = MaterialTheme.typography.bodySmall, color = Vd.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** The user's own sites: tap opens, press and hold edits or removes, the last square adds one. */
+@Composable
+private fun BookmarkSection(onOpen: (String) -> Unit) {
+    var adding by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<Bookmark?>(null) }
+    SectionLabel("Bookmarks")
+    (Bookmarks.items.toList() + null).chunked(3).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+            row.forEach { mark ->
+                if (mark == null) SiteTile("Add site", Vd.AccentLight, Modifier.weight(1f), Icons.Rounded.Add) { adding = true }
+                else SiteTile(mark.name, Vd.AccentLight, Modifier.weight(1f), onHold = { editing = mark }) { onOpen(mark.url) }
+            }
+            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+    if (Bookmarks.items.isNotEmpty()) {
+        Text("Press and hold a bookmark to edit or remove it.", style = MaterialTheme.typography.bodySmall, color = Vd.Faint)
+    }
+    if (adding) BookmarkDialog(null) { adding = false }
+    editing?.let { mark -> BookmarkDialog(mark) { editing = null } }
+}
+
+@Composable
+private fun BookmarkDialog(old: Bookmark?, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    var address by remember { mutableStateOf(old?.url ?: "") }
+    var name by remember { mutableStateOf(old?.name ?: "") }
+    var wrong by remember { mutableStateOf(false) }
+    val first = remember { FocusRequester() }
+    val colors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = Vd.Text, unfocusedTextColor = Vd.Text, cursorColor = Vd.AccentLight,
+        focusedBorderColor = Vd.AccentLight, unfocusedBorderColor = Vd.Line,
+        focusedLabelColor = Vd.AccentLight, unfocusedLabelColor = Vd.Muted,
+    )
+    fun save() {
+        if (!Bookmarks.add(context, address, name)) { wrong = true; return }
+        // the address itself was changed: the old one goes
+        val now = Bookmarks.siteUrl(address)
+        if (old != null && now != null && !Bookmarks.same(old.url, now)) Bookmarks.remove(context, old.url)
+        onClose()
+    }
+    androidx.compose.runtime.LaunchedEffect(Unit) { if (old == null) runCatching { first.requestFocus() } }
+    AlertDialog(
+        onDismissRequest = onClose,
+        containerColor = Vd.Card,
+        title = { Text(if (old == null) "Add a bookmark" else "Edit bookmark", color = Vd.Text) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    address, { address = it; wrong = false }, label = { Text("Web address") }, singleLine = true, isError = wrong, colors = colors,
+                    supportingText = if (wrong) ({ Text("Type a web address, like google.com") }) else null,
+                    trailingIcon = {
+                        IconButton(onClick = { clipboard.getText()?.text?.trim()?.let { address = it; wrong = false } }) {
+                            Icon(Icons.Rounded.ContentPaste, "Paste", tint = Vd.AccentLight, modifier = Modifier.size(20.dp))
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { save() }),
+                    modifier = Modifier.fillMaxWidth().focusRequester(first),
+                )
+                OutlinedTextField(
+                    name, { name = it }, label = { Text("Name (optional)") }, singleLine = true, colors = colors,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { save() }),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { save() }) { Text("Save", color = Vd.AccentLight) } },
+        dismissButton = {
+            if (old == null) TextButton(onClick = onClose) { Text("Cancel", color = Vd.Muted) }
+            else TextButton(onClick = { Bookmarks.remove(context, old.url); onClose() }) { Text("Remove", color = Vd.Red) }
+        },
+    )
+}
+
 @Composable
 private fun BrowserHome(onOpen: (String) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 10.dp)) {
@@ -484,23 +609,13 @@ private fun BrowserHome(onOpen: (String) -> Unit) {
             }
         }
         Spacer(Modifier.height(20.dp))
+        BookmarkSection(onOpen)
+        Spacer(Modifier.height(16.dp))
         SectionLabel("Quick start")
         QuickSites.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
                 row.forEach { site ->
-                    val shape = RoundedCornerShape(18.dp)
-                    Column(
-                        Modifier.weight(1f).clip(shape).background(Vd.Card).border(1.dp, Vd.Line, shape)
-                            .clickable { onOpen(site.url) }.padding(vertical = 14.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Box(
-                            Modifier.size(40.dp).clip(CircleShape).background(site.color.copy(alpha = 0.16f)),
-                            contentAlignment = Alignment.Center,
-                        ) { Text(site.name.take(1), style = MaterialTheme.typography.titleMedium, color = site.color) }
-                        Spacer(Modifier.height(8.dp))
-                        Text(site.name, style = MaterialTheme.typography.bodySmall, color = Vd.Text)
-                    }
+                    SiteTile(site.name, site.color, Modifier.weight(1f)) { onOpen(site.url) }
                 }
             }
         }

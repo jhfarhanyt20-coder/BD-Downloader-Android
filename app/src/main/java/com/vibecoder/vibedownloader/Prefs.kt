@@ -42,6 +42,11 @@ class Prefs(context: Context) {
         get() = sp.getString("saveFolder", null)
         set(v) = sp.edit().putString("saveFolder", v).apply()
 
+    /** The browser's bookmarks as JSON (see data/Bookmarks). */
+    var bookmarks: String?
+        get() = sp.getString("bookmarks", null)
+        set(v) = sp.edit().putString("bookmarks", v).apply()
+
     /** The quality last picked in the share popup ("1080", "audio" ...), picked first next time. */
     var lastQuality: String?
         get() = sp.getString("lastQuality", null)
