@@ -69,10 +69,10 @@ step "built-in browser: example.com, then a page with direct file links"
 tap "Browser" 2
 tap "Address bar" 1; adb shell input text "https://example.com"; adb shell input keyevent 66
 sleep 10; shot browser-example
-tap "Address bar" 1; tap "Clear address" 1; adb shell input text "https://proof.ovh.net/files/"; adb shell input keyevent 66
+tap "https://" 2; tap "Clear address" 1; adb shell input text "https://proof.ovh.net/files/"; adb shell input keyevent 66
 sleep 15; shot browser-file-list
 if python3 tools/ui_tap.py "1Mb.dat"; then sleep 10; else
-  tap "Address bar" 1; tap "Clear address" 1; adb shell input text "https://proof.ovh.net/files/1Mb.dat"; adb shell input keyevent 66; sleep 12
+  tap "https://" 2; tap "Clear address" 1; adb shell input text "https://proof.ovh.net/files/1Mb.dat"; adb shell input keyevent 66; sleep 12
 fi
 shot browser-download-sheet
 adb shell input keyevent KEYCODE_BACK; sleep 2
