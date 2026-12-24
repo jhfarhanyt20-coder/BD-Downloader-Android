@@ -4,6 +4,7 @@ import android.app.Application
 import com.vibecoder.vibedownloader.data.DownloadRepository
 import com.vibecoder.vibedownloader.engine.AppLog
 import com.vibecoder.vibedownloader.engine.MediaEngine
+import com.vibecoder.vibedownloader.engine.SavedFiles
 import com.vibecoder.vibedownloader.service.DownloadQueue
 import com.vibecoder.vibedownloader.service.Notifier
 
@@ -16,6 +17,7 @@ class VibeApp : Application() {
         DownloadRepository.init(this)
         MediaEngine.init(this)
         DownloadQueue.init(this)
+        SavedFiles.init(this)
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             AppLog.e("crash", "Uncaught on ${t.name}", e)

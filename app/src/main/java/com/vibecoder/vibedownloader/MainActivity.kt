@@ -79,6 +79,7 @@ import com.vibecoder.vibedownloader.engine.Analysis
 import com.vibecoder.vibedownloader.engine.AppLog
 import com.vibecoder.vibedownloader.engine.EngineUpdater
 import com.vibecoder.vibedownloader.engine.MediaEngine
+import com.vibecoder.vibedownloader.engine.SavedFiles
 import com.vibecoder.vibedownloader.service.BubbleService
 import com.vibecoder.vibedownloader.service.DownloadQueue
 import com.vibecoder.vibedownloader.service.Notifier
@@ -130,6 +131,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        SavedFiles.check()   // files deleted while the app was away
         // back from the "Install unknown apps" page: finish a waiting update
         lifecycleScope.launch { AppUpdater.continueAfterPermission(this@MainActivity) }
     }

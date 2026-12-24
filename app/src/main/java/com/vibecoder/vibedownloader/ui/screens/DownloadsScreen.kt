@@ -431,7 +431,10 @@ private fun DoneBlock(item: DownloadItem, onRemove: () -> Unit) {
         val uri = item.savedUri ?: return
         scope.launch {
             val there = withContext(Dispatchers.IO) { MediaSaver.exists(context, item.savedUri, item.savedPath) }
-            if (there) action(uri) else Toast.makeText(context, "This file was moved or deleted", Toast.LENGTH_SHORT).show()
+            if (there) action(uri) else {
+                Toast.makeText(context, "This file was moved or deleted", Toast.LENGTH_SHORT).show()
+                com.vibecoder.vibedownloader.engine.SavedFiles.check()
+            }
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
