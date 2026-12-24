@@ -25,6 +25,7 @@ jobs:
       fail-fast: false
       matrix:
         api: [29, 34]
+        part: [files, bookmarks, walk]
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -54,7 +55,9 @@ jobs:
         run: |
           echo "$SIGNING_KEY_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
           echo "SIGNING_STORE_FILE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
-          echo "APP_VERSION=0.0.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          # the oldest version that may still run: not blocked by "Update required", and the update can be tested
+          v=$(curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/latest.json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["min_version"])')
+          echo "APP_VERSION=$v" >> "$GITHUB_ENV"
 
       - name: Build the signed release APK (same as users get)
         env:
@@ -81,15 +84,12 @@ jobs:
           profile: pixel_6
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: |
-            bash tools/delete_check.sh "$RUNNER_TEMP/app.apk" shots
-            bash tools/bookmark_check.sh shots
-            bash tools/ui_check.sh "$RUNNER_TEMP/app.apk" shots
+          script: bash tools/${{ matrix.part == 'files' && 'delete_check.sh' || matrix.part == 'bookmarks' && 'bookmark_check.sh' || 'ui_check.sh' }} "$RUNNER_TEMP/app.apk" shots
 
       - name: Keep the screenshots and logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ui-check-${{ github.run_number }}-api${{ matrix.api }}
+          name: ui-check-${{ github.run_number }}-api${{ matrix.api }}-${{ matrix.part }}
           path: shots/
           retention-days: 3
